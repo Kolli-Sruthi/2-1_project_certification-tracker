@@ -1,9 +1,24 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 
-const ModalForm = ({ show, onClose, onSave }) => {
-  const [form, setForm] = useState({ title: "", issuer: "", issued: "", expires: "" });
+const ModalForm = ({ show, onClose, onSave, editingCert }) => {
+  const [form, setForm] = useState({ title: "", issuer: "", issued: "", expires: "", file: "" });
 
-  const handleChange = (e) => setForm({ ...form, [e.target.id]: e.target.value });
+  useEffect(() => {
+    if (editingCert) {
+      setForm({ ...editingCert });
+    } else {
+      setForm({ title: "", issuer: "", issued: "", expires: "", file: "" });
+    }
+  }, [editingCert]);
+
+  const handleChange = (e) => {
+    const { id, value, files } = e.target;
+    if (id === "file") {
+      setForm({ ...form, file: files[0] ? URL.createObjectURL(files[0]) : "" });
+    } else {
+      setForm({ ...form, [id]: value });
+    }
+  };
 
   const handleSubmit = () => {
     if (!form.title || !form.issuer || !form.issued || !form.expires) {
@@ -15,7 +30,7 @@ const ModalForm = ({ show, onClose, onSave }) => {
       return;
     }
     onSave(form);
-    setForm({ title: "", issuer: "", issued: "", expires: "" });
+    setForm({ title: "", issuer: "", issued: "", expires: "", file: "" });
   };
 
   if (!show) return null;
@@ -23,7 +38,7 @@ const ModalForm = ({ show, onClose, onSave }) => {
   return (
     <div className="modal active">
       <div className="modal-content">
-        <h2>Add New Certification</h2>
+        <h2>{editingCert ? "Edit Certification" : "Add New Certification"}</h2>
 
         <label>Certification Title</label>
         <input id="title" type="text" value={form.title} onChange={handleChange} />
@@ -37,7 +52,10 @@ const ModalForm = ({ show, onClose, onSave }) => {
         <label>Expiry Date</label>
         <input id="expires" type="date" value={form.expires} onChange={handleChange} />
 
-        <button onClick={handleSubmit}>Save Certification</button>
+        <label>Certificate File (optional)</label>
+        <input id="file" type="file" onChange={handleChange} />
+
+        <button onClick={handleSubmit}>{editingCert ? "Save Changes" : "Save Certification"}</button>
         <button className="cancel-btn" onClick={onClose}>Cancel</button>
       </div>
     </div>

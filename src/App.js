@@ -8,11 +8,12 @@ import ModalForm from "./components/ModalForm";
 function App() {
   const [certifications, setCertifications] = useState([]);
   const [showModal, setShowModal] = useState(false);
+  const [editingCert, setEditingCert] = useState(null);
 
   useEffect(() => {
     const saved = JSON.parse(localStorage.getItem("certifications")) || [
-      { title: "AWS Solutions Architect", issuer: "Amazon", issued: "2023-01-15", expires: "2026-01-15" },
-      { title: "Google Cloud Architect", issuer: "Google", issued: "2022-06-10", expires: "2024-06-10" },
+      { id: 1, title: "AWS Solutions Architect", issuer: "Amazon", issued: "2023-01-15", expires: "2026-01-15" },
+      { id: 2, title: "Google Cloud Architect", issuer: "Google", issued: "2022-06-10", expires: "2024-06-10" },
     ];
     setCertifications(saved);
   }, []);
@@ -21,9 +22,27 @@ function App() {
     localStorage.setItem("certifications", JSON.stringify(certifications));
   }, [certifications]);
 
-  const addCertification = (cert) => {
-    setCertifications([...certifications, cert]);
+  const openAddModal = () => {
+    setEditingCert(null);
+    setShowModal(true);
+  };
+
+  const handleSave = (cert) => {
+    if (editingCert) {
+      setCertifications(certifications.map(c => c.id === editingCert.id ? { ...editingCert, ...cert } : c));
+    } else {
+      setCertifications([...certifications, { ...cert, id: Date.now() }]);
+    }
     setShowModal(false);
+  };
+
+  const handleEdit = (cert) => {
+    setEditingCert(cert);
+    setShowModal(true);
+  };
+
+  const handleDelete = (id) => {
+    setCertifications(certifications.filter(c => c.id !== id));
   };
 
   const counts = { total: certifications.length, active: 0, expiring: 0, expired: 0 };
@@ -38,15 +57,27 @@ function App() {
 
   return (
     <div className="App">
-      <Header onAdd={() => setShowModal(true)} />
+      <Header onAdd={openAddModal} />
       <Summary counts={counts} />
       <section>
         <h2>Your Certifications</h2>
         <div className="cert-list">
-          {certifications.map((c,i) => <CertCard key={i} cert={c} />)}
+          {certifications.map(c => (
+            <CertCard
+              key={c.id}
+              cert={c}
+              onEdit={handleEdit}
+              onDelete={handleDelete}
+            />
+          ))}
         </div>
       </section>
-      <ModalForm show={showModal} onClose={() => setShowModal(false)} onSave={addCertification} />
+      <ModalForm
+        show={showModal}
+        onClose={() => setShowModal(false)}
+        onSave={handleSave}
+        editingCert={editingCert}
+      />
     </div>
   );
 }
